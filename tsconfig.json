@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@relay/core": ["./packages/core/src/index.ts"],
+      "@relay/agentic-web": ["./packages/agentic-web/src/index.ts"]
+    }
+  },
+  "include": ["packages/*/src", "tests", "vitest.config.ts"]
+}
