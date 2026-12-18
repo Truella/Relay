@@ -1,0 +1,85 @@
+{"date":"2026-12-18T14:41:01.936Z","revision":"58e5f31f1ab279c918cc091f394a479c7703526c","host":"http://127.0.0.1:34127","provider":"http://127.0.0.1:36535","evidence":"/workspace/scratch/relay-evidence.H5J0b9"}
+PASS V01: decline issued zero provider requests, approval loaded peer network in browser mock mode
+PASS V02: {
+  outcome: 'confirmed',
+  requestId: '35c06889-b2c5-46f0-832e-52299e4d600e:0',
+  operation: 'A',
+  reservationId: 'demo-35c06889-b2c5-46f0-832e-52299e4d600e:0',
+  arrival: 'ABV'
+}
+PASS V03: raw action rejected and provider denial created zero write attempts
+PASS V04: {
+  event: {
+    type: 'recovery_required',
+    revision: 0,
+    failed: 'B',
+    reason: 'unavailable',
+    preserved: [ 'A' ],
+    blocked: [ 'C' ],
+    alternatives: [ 'alternate' ]
+  },
+  proposal: { replace: 'B', variant: 'alternate', revision: 0 }
+}
+PASS V05: verified committed request after disconnect 21633347-de1f-42ff-8a6c-33178fbc7b77:0
+PASS V08 (spike): restored committed and in-flight state a17ef6a3-c44a-4444-94bb-2194921d60fd:0
+{
+  "attempts": [
+    {
+      "requestId": "35c06889-b2c5-46f0-832e-52299e4d600e:0",
+      "operation": "A",
+      "variant": "original"
+    },
+    {
+      "requestId": "811dd783-52ec-4ed6-8e5b-3d7a2c5014cc:0",
+      "operation": "B",
+      "variant": "original"
+    },
+    {
+      "requestId": "1e7252b9-77d8-4019-ae65-b7724e3c04c1:0",
+      "operation": "B",
+      "variant": "alternate"
+    },
+    {
+      "requestId": "9033c87a-62f4-4e33-90de-102d9c8c2464:0",
+      "operation": "C",
+      "variant": "original"
+    },
+    {
+      "requestId": "21633347-de1f-42ff-8a6c-33178fbc7b77:0",
+      "operation": "lost",
+      "variant": "original"
+    },
+    {
+      "requestId": "a17ef6a3-c44a-4444-94bb-2194921d60fd:0",
+      "operation": "reload",
+      "variant": "original"
+    }
+  ],
+  "reservations": [
+    {
+      "requestId": "35c06889-b2c5-46f0-832e-52299e4d600e:0",
+      "operation": "A",
+      "payload": "{\"outcome\":\"confirmed\",\"requestId\":\"35c06889-b2c5-46f0-832e-52299e4d600e:0\",\"operation\":\"A\",\"reservationId\":\"demo-35c06889-b2c5-46f0-832e-52299e4d600e:0\",\"arrival\":\"ABV\"}"
+    },
+    {
+      "requestId": "1e7252b9-77d8-4019-ae65-b7724e3c04c1:0",
+      "operation": "B",
+      "payload": "{\"outcome\":\"confirmed\",\"requestId\":\"1e7252b9-77d8-4019-ae65-b7724e3c04c1:0\",\"operation\":\"B\",\"reservationId\":\"demo-1e7252b9-77d8-4019-ae65-b7724e3c04c1:0\",\"address\":\"2 Demo Road\"}"
+    },
+    {
+      "requestId": "9033c87a-62f4-4e33-90de-102d9c8c2464:0",
+      "operation": "C",
+      "payload": "{\"outcome\":\"confirmed\",\"requestId\":\"9033c87a-62f4-4e33-90de-102d9c8c2464:0\",\"operation\":\"C\",\"reservationId\":\"demo-9033c87a-62f4-4e33-90de-102d9c8c2464:0\"}"
+    },
+    {
+      "requestId": "21633347-de1f-42ff-8a6c-33178fbc7b77:0",
+      "operation": "lost",
+      "payload": "{\"outcome\":\"confirmed\",\"requestId\":\"21633347-de1f-42ff-8a6c-33178fbc7b77:0\",\"operation\":\"lost\",\"reservationId\":\"demo-21633347-de1f-42ff-8a6c-33178fbc7b77:0\"}"
+    },
+    {
+      "requestId": "a17ef6a3-c44a-4444-94bb-2194921d60fd:0",
+      "operation": "reload",
+      "payload": "{\"outcome\":\"confirmed\",\"requestId\":\"a17ef6a3-c44a-4444-94bb-2194921d60fd:0\",\"operation\":\"reload\",\"reservationId\":\"demo-a17ef6a3-c44a-4444-94bb-2194921d60fd:0\"}"
+    }
+  ]
+}
