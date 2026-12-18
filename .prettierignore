@@ -1,0 +1,4 @@
+**/dist/
+pnpm-lock.yaml
+docs/0[1-4]-*.md
+spikes/phase-0/
