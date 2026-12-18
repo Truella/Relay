@@ -1,0 +1,81 @@
+:root {
+  color-scheme: light;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  color: #192523;
+  background: #f7f9f8;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 52rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+header {
+  border-bottom: 1px solid #b5c6bd;
+  margin-bottom: 1.5rem;
+}
+h1,
+h2 {
+  line-height: 1.15;
+}
+section {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #d5dfda;
+  border-radius: 8px;
+}
+section h2 {
+  margin-top: 0.3rem;
+}
+form {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 32rem;
+  margin-bottom: 0.8rem;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #546960;
+  border-radius: 4px;
+}
+button {
+  background: #185643;
+  color: #fff;
+  justify-self: start;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+label > input,
+label > select,
+label > textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+}
+label {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+a {
+  color: #174937;
+}
+:focus-visible {
+  outline: 3px solid #9b4504;
+  outline-offset: 2px;
+}
+dd,
+code {
+  overflow-wrap: anywhere;
+}

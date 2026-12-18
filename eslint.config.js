@@ -7,4 +7,34 @@ export default tseslint.config(
     files: ["**/*.ts", "**/*.js"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
   },
+  {
+    files: ["apps/**/*.mjs", "tests/browser/providers-check.mjs"],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      globals: Object.fromEntries(
+        [
+          "Buffer",
+          "console",
+          "crypto",
+          "fetch",
+          "process",
+          "setTimeout",
+          "URL",
+          "URLSearchParams",
+          "window",
+        ].map((name) => [name, "readonly"]),
+      ),
+    },
+  },
+  {
+    files: ["apps/providers/manual.mjs"],
+    languageOptions: {
+      globals: {
+        document: "readonly",
+        location: "readonly",
+        Option: "readonly",
+        FormData: "readonly",
+      },
+    },
+  },
 );
