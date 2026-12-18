@@ -3,7 +3,7 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  phase-one:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,3 +18,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:browser
+      - uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-lab/nsdeploy
+          ref: 58e5f31f1ab279c918cc091f394a479c7703526c
+          path: runtime-fixture/nsdeploy
+          persist-credentials: false
+      - run: pnpm test:runtime
+        env:
+          NSDEPLOY_DIR: runtime-fixture/nsdeploy

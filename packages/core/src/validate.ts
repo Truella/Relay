@@ -29,21 +29,21 @@ export type PlanValidation =
   | { ok: true; plan: WorkflowPlan }
   | { ok: false; issues: ValidationIssue[] };
 
-function own<T>(
+export function own<T>(
   record: Readonly<Record<string, T>>,
   key: string,
 ): T | undefined {
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
-function typeOf(value: JsonValue): ValueType {
+export function typeOf(value: JsonValue): ValueType {
   if (value === null) return "null";
   if (Array.isArray(value)) return "array";
   if (Number.isSafeInteger(value)) return "integer";
   return typeof value as Exclude<ValueType, "null" | "array" | "integer">;
 }
 
-function compatible(source: ValueType, destination: ValueType): boolean {
+export function compatible(source: ValueType, destination: ValueType): boolean {
   return (
     source === destination || (source === "integer" && destination === "number")
   );
