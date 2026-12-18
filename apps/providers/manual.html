@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay provider</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/manual.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1 id="name">Relay provider</h1>
+        <p>Synthetic travel inventory. No real bookings or payments.</p>
+      </header>
+      <p id="message" role="status" aria-live="polite"></p>
+      <section id="record" hidden aria-labelledby="record-heading">
+        <a href="/">Back to provider</a>
+        <h2 id="record-heading">Reservation</h2>
+        <div id="record-content"></div>
+      </section>
+      <div id="home" hidden>
+        <section aria-labelledby="inventory-heading">
+          <h2 id="inventory-heading">Inventory</h2>
+          <form id="search">
+            <label
+              >Search inventory
+              <input type="search" name="query" maxlength="100"
+            /></label>
+            <button>Search</button>
+          </form>
+          <div id="inventory"></div>
+        </section>
+        <section aria-labelledby="booking-heading">
+          <h2 id="booking-heading">Reserve</h2>
+          <form id="booking">
+            <label
+              >Inventory item
+              <select name="itemId" required></select
+            ></label>
+            <div id="ride-fields"></div>
+            <button>Review reservation</button>
+          </form>
+        </section>
+        <section aria-labelledby="reservations-heading">
+          <h2 id="reservations-heading">Your reservations</h2>
+          <ul id="reservations"></ul>
+          <form id="lookup">
+            <label
+              >Request ID <input name="requestId" maxlength="160" required
+            /></label>
+            <button>Look up request</button>
+          </form>
+          <div id="lookup-result"></div>
+        </section>
+        <section aria-labelledby="session-heading">
+          <h2 id="session-heading">Demo session</h2>
+          <form id="fault">
+            <label
+              >Failure scenario
+              <select name="fault"></select
+            ></label>
+            <button>Apply scenario</button>
+          </form>
+          <button type="button" id="reset">Start a new demo session</button>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

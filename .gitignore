@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Accepted Phase 0 evidence
 !/spikes/phase-0/evidence/run.log
+
+# Provider SQLite files and synthetic signing keys
+.relay-provider-data/

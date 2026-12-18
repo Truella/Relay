@@ -13,7 +13,9 @@
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "test:browser": "node tests/browser/check.mjs",
-    "test:runtime": "node tests/browser/runtime-check.mjs"
+    "test:runtime": "node tests/browser/runtime-check.mjs",
+    "dev:providers": "node apps/providers/launch.mjs",
+    "test:providers": "node tests/browser/providers-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
