@@ -8,6 +8,7 @@ export type OperationState =
   | "failed"
   | "unknown"
   | "blocked"
+  | "cancelled"
   | "compensating"
   | "compensated"
   | "compensation_failed";
@@ -52,6 +53,7 @@ export interface DispatchRequest extends CapabilityRequest {
 export interface VerificationRequest extends CapabilityRequest {
   originalRequestId: string;
   lookupField: string;
+  purpose?: "compensation";
 }
 
 export interface CompensationRequest extends DispatchRequest {
@@ -71,6 +73,10 @@ export interface Attempt {
   requestId: string;
   inputHash: string;
   approval?: ApprovalReference;
+  recoveryReported?: boolean;
+  kind?: "compensation";
+  verificationOutcome?: Outcome;
+  intendedAt?: string;
   dispatchedAt?: string;
   outcome?: Outcome;
 }
@@ -79,6 +85,8 @@ export interface OperationSnapshot {
   operation: Operation;
   state: OperationState;
   currentAttemptId?: string;
+  compensationAttemptId?: string;
+  requiresApproval?: boolean;
   receipt?: Receipt;
   output?: JsonObject;
   blockedReason?: string;
@@ -102,6 +110,7 @@ export interface WorkflowSnapshot {
   operations: OperationSnapshot[];
   attempts: Attempt[];
   lastSequence: number;
+  compensationRequested?: boolean;
 }
 
 export interface WorkflowEvent {
