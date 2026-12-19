@@ -2,7 +2,12 @@ import { execFileSync } from "node:child_process";
 import { mkdir, open, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, resolve } from "node:path";
-import { actionDefinitions, recoveryContract } from "./schema.mjs";
+import {
+  actionDefinitions,
+  recoveryContract,
+  demoScenarios,
+  validDemoId,
+} from "./schema.mjs";
 import { openProviderStore } from "./store.mjs";
 
 export const NSDEPLOY_REVISION = "58e5f31f1ab279c918cc091f394a479c7703526c";
@@ -149,7 +154,7 @@ export async function serveProvider({
   }
 
   async function route(req, res) {
-    const { pathname } = new URL(req.url, origin);
+    const { pathname, searchParams } = new URL(req.url, origin);
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -217,7 +222,14 @@ export async function serveProvider({
       const record = /^\/api\/records\/([a-z0-9-]{36})$/.exec(pathname);
       if (record) {
         const session = currentSession(req, res);
-        const found = store.findRecord(session.id, record[1]);
+        const demo = searchParams.get("demo");
+        const scoped =
+          demo && validDemoId(demo)
+            ? store.demoSession(session.id, demo)
+            : null;
+        const found = demo
+          ? scoped && store.findRecord(scoped.id, record[1])
+          : store.findRecord(session.id, record[1]);
         return found
           ? json(res, found)
           : json(res, { error: "not_found" }, 404);
@@ -272,11 +284,26 @@ export async function serveProvider({
         !validInput(body.input, definition.inputSchema)
       )
         return json(res, { error: "invalid_action" }, 400);
+      const scope = body.demoSession;
+      if (
+        scope !== undefined &&
+        (!validDemoId(scope) ||
+          (body.demoScenario !== undefined &&
+            !demoScenarios.includes(body.demoScenario)))
+      ) {
+        return json(res, { error: "invalid_demo_scope" }, 400);
+      }
+      const active = scope
+        ? store.demoSession(session.id, scope, body.demoScenario)
+        : session;
+      if (!active)
+        return json(res, { status: "unknown", requestId: body.requestId });
       const { result, delay, drop } = store.execute(
-        session.id,
+        active.id,
         body.action,
         body.input,
         body.requestId,
+        scope,
       );
       if (drop) {
         const output = JSON.stringify(result);

@@ -7,6 +7,11 @@ const object = (properties, required = Object.keys(properties)) => ({
   additionalProperties: false,
 });
 
+export const demoScenarios = ["normal", "hotel-failure", "lost-flight"];
+export const validDemoId = (id) =>
+  typeof id === "string" &&
+  /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id);
+
 export function actionDefinitions(provider) {
   const ride =
     provider === "transport"

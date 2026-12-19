@@ -14,5 +14,10 @@
       "@relay/agentic-web": ["./packages/agentic-web/src/index.ts"]
     }
   },
-  "include": ["packages/*/src", "tests", "vitest.config.ts"]
+  "include": [
+    "packages/*/src",
+    "apps/playground/src",
+    "tests",
+    "vitest.config.ts"
+  ]
 }

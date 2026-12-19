@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#13263b" />
+    <title>Relay · Workflow Playground</title>
+  </head>
+  <body>
+    <a class="skip" href="#workspace">Skip to workspace</a>
+    <header class="masthead">
+      <div class="container nav">
+        <a class="identity" href="/" aria-label="Relay home"
+          ><span class="mark" aria-hidden="true"></span>Relay</a
+        >
+        <nav aria-label="Main">
+          <a href="/guide">Quickstart</a
+          ><a href="https://github.com/Truella/Relay">Source</a>
+        </nav>
+      </div>
+      <div class="container intro">
+        <p class="eyebrow">Workflow Playground</p>
+        <h1>Run a trip across three providers.</h1>
+        <p class="intro-copy">
+          Review the plan, authorize actions, and follow each provider’s receipt
+          through a successful trip or a recovery.
+        </p>
+      </div>
+    </header>
+    <main class="container workspace" id="workspace">
+      <section class="panel controls" aria-labelledby="settings-title">
+        <div class="heading-row">
+          <div>
+            <h2 id="settings-title">Trip setup</h2>
+            <p class="muted">Deterministic demo · Synthetic bookings only</p>
+          </div>
+          <button class="quiet" id="example" type="button">Use example</button>
+        </div>
+        <form id="setup">
+          <div class="form-grid">
+            <label
+              >Trip goal<textarea
+                id="goal"
+                name="goal"
+                rows="2"
+                maxlength="240"
+                required
+              ></textarea>
+            </label>
+            <label
+              >Scenario<select name="scenario" id="scenario">
+                <option value="normal">Normal trip</option>
+                <option value="hotel-failure">Hotel unavailable</option>
+                <option value="lost-flight">Flight response lost</option>
+              </select></label
+            >
+          </div>
+          <p class="field-hint">
+            The preset uses a Lagos to Abuja itinerary. The goal is saved with
+            this demo.
+          </p>
+          <div class="button-row">
+            <button id="review" type="submit">Review plan</button
+            ><button class="quiet" id="reset" type="button" hidden>
+              Start a new demo
+            </button>
+          </div>
+        </form>
+        <p id="feedback" role="status" class="feedback">
+          Loading the Playground…
+        </p>
+      </section>
+      <div class="dashboard">
+        <div class="column">
+          <section class="panel" aria-labelledby="plan-title">
+            <div class="heading-row">
+              <div>
+                <h2 id="plan-title" tabindex="-1">Workflow plan</h2>
+                <p class="muted" id="revision">
+                  Choose a scenario to review the itinerary.
+                </p>
+              </div>
+              <p id="workflow-state" class="state-label">Draft</p>
+            </div>
+            <div class="graph" aria-hidden="true">
+              <div class="graph-card">
+                <strong>Flight</strong><span id="graph-flight">Pending</span>
+              </div>
+              <div class="graph-card">
+                <strong>Hotel</strong><span id="graph-hotel">Pending</span>
+              </div>
+              <div class="graph-card graph-dependent">
+                <strong>Airport ride</strong
+                ><span id="graph-ride">Waits for flight + hotel</span>
+              </div>
+            </div>
+            <ol
+              id="operations"
+              class="operations"
+              aria-label="Plan details"
+            ></ol>
+            <div class="button-row">
+              <button id="start" type="button" hidden>Run trip</button>
+              <button id="pause" class="quiet" type="button" hidden>
+                Stop pending actions
+              </button>
+              <button id="reverse" class="quiet" type="button" hidden>
+                Cancel commitments
+              </button>
+            </div>
+          </section>
+          <section
+            id="recovery"
+            class="panel recovery"
+            aria-labelledby="recovery-title"
+            hidden
+          >
+            <h2 id="recovery-title" tabindex="-1">Recovery</h2>
+            <p id="recovery-note"></p>
+            <div class="button-row">
+              <button id="ask" type="button" hidden>
+                Find an alternate hotel
+              </button>
+              <button id="replace" type="button" hidden>
+                Accept replacement
+              </button>
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="receipts-title">
+            <h2 id="receipts-title">Provider receipts</h2>
+            <p class="muted">
+              Booking and cancellation records open on their owning provider.
+            </p>
+            <ul id="receipts" class="receipt-list"></ul>
+          </section>
+        </div>
+        <aside class="column" aria-label="Trip activity and costs">
+          <section class="panel commitments" aria-labelledby="cost-title">
+            <h2 id="cost-title">Commitments</h2>
+            <dl id="costs">
+              <div>
+                <dt>Confirmed bookings</dt>
+                <dd id="committed">₦0</dd>
+              </div>
+              <div>
+                <dt>Plan estimate</dt>
+                <dd id="estimate">—</dd>
+              </div>
+              <div>
+                <dt>Trip budget</dt>
+                <dd id="budget">—</dd>
+              </div>
+            </dl>
+            <p class="muted" id="exposure" hidden>
+              Some commitments still need verification.
+            </p>
+          </section>
+          <section class="panel" aria-labelledby="timeline-title">
+            <h2 id="timeline-title">Activity</h2>
+            <ol id="events" class="events"></ol>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

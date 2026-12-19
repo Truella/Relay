@@ -1108,6 +1108,12 @@ export function createRelay({
   return {
     register,
     getSnapshot: (workflowId: string) => storage.load(workflowId),
+    restoreWorkflow: (workflowId: string) =>
+      executor.run(workflowId, async () => {
+        const snapshot = await load(workflowId);
+        await restore(snapshot);
+        return snapshot;
+      }),
     start: run,
     resume: run,
     reconcile,

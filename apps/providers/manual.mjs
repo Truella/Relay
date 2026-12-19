@@ -1,3 +1,5 @@
+const demoSession =
+  new URLSearchParams(location.search).get("demo") ?? undefined;
 const by = (id) => document.getElementById(id);
 const message = (value) => {
   by("message").textContent = value;
@@ -32,7 +34,7 @@ async function request(path, body) {
   return response.json();
 }
 const action = (name, input, requestId = crypto.randomUUID()) =>
-  request("/api/action", { action: name, input, requestId });
+  request("/api/action", { action: name, input, requestId, demoSession });
 
 function formHandler(id, handle) {
   by(id).addEventListener("submit", async (event) => {
@@ -129,7 +131,11 @@ async function search(query) {
 async function showRecord(id) {
   by("record").hidden = false;
   const container = by("record-content");
-  const record = await request("/api/records/" + id);
+  const record = await request(
+    "/api/records/" +
+      id +
+      (demoSession ? "?demo=" + encodeURIComponent(demoSession) : ""),
+  );
   renderReceipt(container, record);
   if (record.status === "cancelled" || !record.cancellable) return;
   const cancel = text("button", "Cancel reservation");
