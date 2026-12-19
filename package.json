@@ -15,7 +15,9 @@
     "test:browser": "node tests/browser/check.mjs",
     "test:runtime": "node tests/browser/runtime-check.mjs",
     "dev:providers": "node apps/providers/launch.mjs",
-    "test:providers": "node tests/browser/providers-check.mjs"
+    "test:providers": "node tests/browser/providers-check.mjs",
+    "dev:playground": "pnpm build && node apps/playground/server.mjs",
+    "test:playground": "node tests/browser/playground-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

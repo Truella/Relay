@@ -1,0 +1,12 @@
+{
+  "name": "@relay/playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@relay/core": "workspace:*",
+    "@relay/agentic-web": "workspace:*"
+  }
+}

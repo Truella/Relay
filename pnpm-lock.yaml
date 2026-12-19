@@ -39,6 +39,15 @@ importers:
         specifier: 4.0.18
         version: 4.0.18(@types/node@24.10.1)
 
+  apps/playground:
+    dependencies:
+      '@relay/agentic-web':
+        specifier: workspace:*
+        version: link:../../packages/agentic-web
+      '@relay/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+
   packages/agentic-web:
     dependencies:
       '@relay/core':

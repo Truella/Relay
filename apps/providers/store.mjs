@@ -64,6 +64,10 @@ export function openProviderStore(file, provider, trustedKeys = {}) {
     CREATE TABLE IF NOT EXISTS sessions (
       id TEXT PRIMARY KEY, active INTEGER NOT NULL DEFAULT 1, fault TEXT NOT NULL DEFAULT 'normal'
     );
+    CREATE TABLE IF NOT EXISTS demo_scopes (
+      owner TEXT REFERENCES sessions(id), scope TEXT NOT NULL, session TEXT REFERENCES sessions(id),
+      scenario TEXT NOT NULL, PRIMARY KEY (owner, scope)
+    );
     CREATE TABLE IF NOT EXISTS inventory (
       session TEXT REFERENCES sessions(id), item TEXT, remaining INTEGER NOT NULL CHECK (remaining >= 0),
       PRIMARY KEY (session, item)
@@ -115,9 +119,9 @@ export function openProviderStore(file, provider, trustedKeys = {}) {
     });
   }
 
-  function createSession() {
+  function createSession(fault = "normal") {
     const id = randomUUID();
-    db.prepare("INSERT INTO sessions (id) VALUES (?)").run(id);
+    db.prepare("INSERT INTO sessions (id, fault) VALUES (?, ?)").run(id, fault);
     const insert = db.prepare("INSERT INTO inventory VALUES (?, ?, ?)");
     for (const item of provider.inventory)
       insert.run(id, item.id, item.capacity);
@@ -142,9 +146,13 @@ export function openProviderStore(file, provider, trustedKeys = {}) {
     return row ? { ...JSON.parse(row.payload), status: row.status } : null;
   }
 
-  function reserve(current, input, requestId) {
+  function reserve(current, input, requestId, scope) {
     const item = provider.inventory.find(({ id }) => id === input.itemId);
-    if (!item || current.fault === "unavailable")
+    if (
+      !item ||
+      current.fault === "unavailable" ||
+      (current.fault === "primary-unavailable" && input.itemId === "garden")
+    )
       return rejected(requestId, "unavailable");
     if (
       provider.id === "transport" &&
@@ -191,7 +199,7 @@ export function openProviderStore(file, provider, trustedKeys = {}) {
       costMinor: item.costMinor,
       cancellable: item.cancellable !== false,
       output,
-      recordPath: "/records/" + receiptId,
+      recordPath: "/records/" + receiptId + (scope ? "?demo=" + scope : ""),
     };
     db.prepare("INSERT INTO reservations VALUES (?, ?, ?, 'reserved', ?)").run(
       receiptId,
@@ -224,7 +232,7 @@ export function openProviderStore(file, provider, trustedKeys = {}) {
     return { status: "rejected", requestId, reason };
   }
 
-  function execute(sessionId, action, input, requestId) {
+  function execute(sessionId, action, input, requestId, scope) {
     return transaction(db, () => {
       const current = session(sessionId);
       if (!current)
@@ -296,7 +304,7 @@ export function openProviderStore(file, provider, trustedKeys = {}) {
       }
       const result =
         action === "reserve"
-          ? reserve(current, input, requestId)
+          ? reserve(current, input, requestId, scope)
           : cancel(current, input, requestId);
       db.prepare("INSERT INTO ledger VALUES (?, ?, ?, ?)").run(
         sessionId,
@@ -325,6 +333,34 @@ export function openProviderStore(file, provider, trustedKeys = {}) {
       db.prepare(
         "UPDATE sessions SET fault = ? WHERE id = ? AND active = 1",
       ).run(fault, id);
+    },
+    demoSession(owner, scope, scenario) {
+      return transaction(db, () => {
+        const row = db
+          .prepare(
+            "SELECT session, scenario FROM demo_scopes WHERE owner = ? AND scope = ?",
+          )
+          .get(owner, scope);
+        if (row)
+          return scenario && row.scenario !== scenario
+            ? null
+            : session(row.session);
+        if (!scenario) return null;
+        const fault =
+          scenario === "hotel-failure" && provider.id === "hotel"
+            ? "primary-unavailable"
+            : scenario === "lost-flight" && provider.id === "airline"
+              ? "drop"
+              : "normal";
+        const id = createSession(fault);
+        db.prepare("INSERT INTO demo_scopes VALUES (?, ?, ?, ?)").run(
+          owner,
+          scope,
+          id,
+          scenario,
+        );
+        return session(id);
+      });
     },
     execute,
     findRecord,
