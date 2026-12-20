@@ -100,9 +100,29 @@ try {
       headers: { Origin: host },
     });
     assert.equal(manifest.headers.get("access-control-allow-origin"), host);
+    assert.equal(manifest.headers.get("vary"), "Origin");
     const published = await manifest.json();
     assert.equal(published.networks[0].name, id);
     assert.equal(published.actions, undefined);
+    const unlistedManifest = await fetch(
+      origin + "/public/agent-manifest.json",
+      { headers: { Origin: "https://unlisted.example" } },
+    );
+    assert.equal(
+      unlistedManifest.headers.get("access-control-allow-origin"),
+      null,
+    );
+    await unlistedManifest.body.cancel();
+    const bridge = await fetch(origin + "/bridge.html");
+    assert.match(
+      bridge.headers.get("content-security-policy"),
+      /(?:^|; )frame-ancestors /,
+    );
+    assert.equal(
+      bridge.headers.get("content-security-policy").split("; ").at(-1),
+      "frame-ancestors " + host,
+    );
+    await bridge.body.cancel();
     const protectedManifest = await (
       await fetch(origin + "/agent-manifest.json")
     ).json();

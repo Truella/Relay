@@ -92,6 +92,12 @@ try {
 
   await page.goto(app.origin);
   await visible(page, "Choose a scenario and review your plan.");
+  await page.getByRole("link", { name: "Quickstart", exact: true }).click();
+  await page
+    .getByRole("heading", { name: "Relay quickstart", exact: true })
+    .waitFor();
+  await page.getByRole("link", { name: "Back to the Playground" }).click();
+  await visible(page, "Choose a scenario and review your plan.");
   await review("normal");
   assert.equal(
     ledger("airline").length +
