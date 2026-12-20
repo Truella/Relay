@@ -33,3 +33,6 @@ jobs:
       - run: pnpm test:providers
         env:
           NSDEPLOY_DIR: runtime-fixture/nsdeploy
+      - run: pnpm test:playground
+        env:
+          NSDEPLOY_DIR: runtime-fixture/nsdeploy

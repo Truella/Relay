@@ -29,6 +29,8 @@ interface Provider {
   origin: string;
   network: string;
   capabilities: readonly RuntimeCapability[];
+  /** Fixed provider transport fields, such as a synthetic session namespace. */
+  actionContext?: JsonObject;
 }
 
 interface Scope {
@@ -97,7 +99,11 @@ export async function createNsDeployAdapter(
         throw new Error("Duplicate provider capability");
       return [
         provider.origin,
-        { network: provider.network, capabilities },
+        {
+          network: provider.network,
+          capabilities,
+          context: structuredClone(provider.actionContext ?? {}),
+        },
       ] as const;
     }),
   );
@@ -188,10 +194,18 @@ export async function createNsDeployAdapter(
         reason: "Published action does not match its configured effect",
       };
     }
+    if (
+      Object.keys(provider.context).some((key) => Object.hasOwn(input, key))
+    ) {
+      return {
+        status: "denied",
+        reason: "Action input conflicts with its configured context",
+      };
+    }
     const plan = registry.prepare({
       kind: "action",
       action: entry.ref,
-      arguments: input,
+      arguments: { ...input, ...provider.context },
     });
     const receipts = await registry.execute(
       plan,

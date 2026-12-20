@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay · Quickstart</title>
+    <style>
+      body {
+        max-width: 42rem;
+        margin: 3rem auto;
+        padding: 0 1rem;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+        color: #192f40;
+        background: #f5f3ee;
+      }
+      h1,
+      h2 {
+        line-height: 1.2;
+      }
+      a {
+        color: #146650;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      a:focus-visible {
+        outline: 3px solid #be6518;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="/">Back to the Playground</a>
+      <h1>Relay quickstart</h1>
+      <p>
+        Relay runs workflows whose steps can depend on verified output from
+        other providers.
+      </p>
+      <h2>Run a synthetic trip</h2>
+      <ol>
+        <li>Select a scenario and review the trip plan.</li>
+        <li>
+          Approve each action in Relay, then confirm it in the owning provider
+          window.
+        </li>
+        <li>
+          If the hotel is unavailable, ask for an alternative and approve the
+          replacement before resuming.
+        </li>
+        <li>
+          When a result is unknown, verify it through the provider. Open a
+          receipt to see its persisted record.
+        </li>
+      </ol>
+      <h2>Use the SDK</h2>
+      <p>
+        Import <code>createRelay</code> from <code>@relay/core</code>, configure
+        storage, an executor and an action adapter, then register a plan and
+        subscribe to committed events.
+      </p>
+      <p>
+        <a href="https://github.com/Truella/Relay/blob/main/docs/09-PHASE-5.md"
+          >Local setup and packaged SDK example</a
+        >
+      </p>
+    </main>
+  </body>
+</html>

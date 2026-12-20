@@ -8,7 +8,12 @@ export default tseslint.config(
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
   },
   {
-    files: ["apps/**/*.mjs", "tests/browser/providers-check.mjs"],
+    files: [
+      "apps/**/*.mjs",
+      "tests/browser/providers-check.mjs",
+      "tests/browser/playground-check.mjs",
+      "examples/quickstart/index.mjs",
+    ],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: Object.fromEntries(
@@ -16,6 +21,7 @@ export default tseslint.config(
           "Buffer",
           "console",
           "crypto",
+          "structuredClone",
           "fetch",
           "process",
           "setTimeout",
