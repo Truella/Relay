@@ -73,6 +73,46 @@ pnpm build
 RELAY_TEST_HTTPS=1 NSDEPLOY_DIR=/path/to/nsdeploy pnpm test:playground
 ```
 
-The public demo uses the deterministic coordinator and synthetic providers.
-Live-model validation and the public V24 smoke test require separate
-configuration and evidence.
+Deterministic planning is the default. Visitors can opt into OpenAI with
+their own key. Validate that mode with an authorized key before recording
+a live-model demonstration. The public V24 smoke test requires a reachable
+deployment.
+
+The provider files under `/public/` expose read-only discovery and
+catalogs to other origins. For a public smoke test, check that
+`/public/catalog.json` is readable from a separate test origin, while
+private receipts and provider writes still require their existing
+session and origin checks.
+
+## Vercel
+
+Vercel can serve the built Playground assets. Relay's current launcher also
+serves the runtime modules and connection configuration. A split deployment
+would need to map those routes to the frontend or proxy them to a backend
+and preserve the Playground origin in the provider configuration. The three
+provider processes still need durable SQLite and key storage on a separate
+host. The checked-in Caddy setup serves all four origins from one host.
+
+## Record the submission demo
+
+Use the deployed URL after the public smoke test passes. Capture the
+failed hotel and blocked ride, the replacement awaiting approval, and
+the completed workflow with its receipts. A 90-second walkthrough can
+use this sequence.
+
+Devpost rules verification remains open. The request from the development
+environment received HTTP 403 at the network proxy. This is a submission
+item and does not affect the local integration checks.
+
+1. **0–15 seconds.** “The flight is booked, but the hotel failed.
+   What should the agent do now? Relay gives the workflow a record
+   of what already happened.”
+2. **15–40 seconds.** Open the failed trip. Show the original flight
+   receipt and the blocked ride. “The hotel provider confirmed that
+   the reservation didn’t happen. The ride waits for a verified address.”
+3. **40–65 seconds.** Ask for a replacement and open the provider
+   confirmation. “Relay keeps the flight and asks me to approve the
+   replacement hotel before booking it.”
+4. **65–90 seconds.** Show the confirmed hotel, the ride’s updated
+   destination, and the final receipts. Identify the planner mode
+   used in the recording and say that the reservations are synthetic.

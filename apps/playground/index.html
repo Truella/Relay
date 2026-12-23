@@ -32,7 +32,7 @@
         <div class="heading-row">
           <div>
             <h2 id="settings-title">Trip setup</h2>
-            <p class="muted">Deterministic demo · Synthetic bookings only</p>
+            <p class="muted">Synthetic Lagos–Abuja bookings</p>
           </div>
           <button class="quiet" id="example" type="button">Use example</button>
         </div>
@@ -55,9 +55,32 @@
               </select></label
             >
           </div>
+          <div class="form-grid">
+            <label
+              >Planning mode
+              <select id="planner-mode">
+                <option value="demo">Deterministic demo</option>
+                <option value="live">Live model · OpenAI BYOK</option>
+              </select>
+            </label>
+            <div id="live-settings" hidden>
+              <label
+                >OpenAI API key
+                <input
+                  id="model-key"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck="false"
+              /></label>
+              <p class="field-hint">
+                Your goal and synthetic trip context go to OpenAI. Relay does
+                not save the key.
+              </p>
+            </div>
+          </div>
           <p class="field-hint">
-            The preset uses a Lagos to Abuja itinerary. The goal is saved with
-            this demo.
+            Try an afternoon flight, Terrace House, or a budget of ₦350,000.
+            Live mode interprets goals against the published demo inventory.
           </p>
           <div class="button-row">
             <button id="review" type="submit">Review plan</button

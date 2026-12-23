@@ -1,13 +1,14 @@
 import type {
   AllowedAction,
   JsonObject,
-  Operation,
   Outcome,
   ValueType,
   WorkflowPlan,
 } from "@relay/core";
 import { createNsDeployAdapter, NSDEPLOY_REVISION } from "@relay/agentic-web";
 import type { RuntimeCapability } from "@relay/agentic-web";
+
+import type { TripSelection } from "./planner.js";
 
 export type Scenario = "normal" | "hotel-failure" | "lost-flight";
 export type Origins = Record<"airline" | "hotel" | "transport", string>;
@@ -30,43 +31,53 @@ export const names: Record<string, string> = {
 };
 export const items: Record<string, string> = {
   AB100: "Relay Air · AB100",
+  AB200: "Relay Air · AB200",
+  courtyard: "Courtyard Lodge",
   garden: "Garden House",
   terrace: "Terrace House",
   "airport-ride": "Abuja airport transfer",
 };
 const cost = (amountMinor: number) => ({ currency: "NGN", amountMinor });
 
-export function tripPlan(session: Session, origins: Origins): WorkflowPlan {
+export function tripPlan(
+  session: Session,
+  origins: Origins,
+  trip: TripSelection,
+): WorkflowPlan {
   return {
     id: session.id,
     revision: 0,
-    constraints: { maxConcurrency: 2, currency: "NGN", budgetMinor: 35000000 },
+    constraints: {
+      maxConcurrency: 2,
+      currency: "NGN",
+      budgetMinor: trip.budgetMinor,
+    },
     operations: [
       {
         id: "flight",
         providerOrigin: origins.airline,
         action: "reserve",
-        input: { itemId: "AB100" },
+        input: { itemId: trip.flight.id },
         dependsOn: [],
         bindings: {},
-        cost: cost(18000000),
+        cost: cost(trip.flight.costMinor),
       },
       {
         id: "hotel",
         providerOrigin: origins.hotel,
         action: "reserve",
-        input: { itemId: "garden" },
+        input: { itemId: trip.hotel.id },
         dependsOn: [],
         bindings: {},
-        cost: cost(12000000),
+        cost: cost(trip.hotel.costMinor),
       },
       {
         id: "ride",
         providerOrigin: origins.transport,
         action: "reserve",
-        input: { itemId: "airport-ride" },
+        input: { itemId: trip.ride.id },
         dependsOn: ["flight", "hotel"],
-        cost: cost(2500000),
+        cost: cost(trip.ride.costMinor),
         bindings: {
           arrivalAirport: {
             operationId: "flight",
@@ -80,39 +91,6 @@ export function tripPlan(session: Session, origins: Origins): WorkflowPlan {
       },
     ],
   };
-}
-
-export async function proposeAlternate(
-  original: Operation,
-  context: JsonObject,
-): Promise<Operation> {
-  const moduleUrl = new URL("/runtime/engine.js", location.origin).href;
-  const { Engine } = await import(/* @vite-ignore */ moduleUrl);
-  const engine = new Engine({ originUrl: location.origin });
-  await engine.loadTop();
-  engine.top.llm.chat = async ({
-    messages,
-  }: {
-    messages: { role: string; content: string }[];
-  }) => {
-    const payload = JSON.parse(
-      messages.filter(({ role }) => role === "user").at(-1)!.content,
-    );
-    if (
-      payload.failedOperationId !== "hotel" ||
-      !payload.allowedActions.includes("replace")
-    ) {
-      throw new Error(
-        "The deterministic coordinator has no supported alternative for this operation.",
-      );
-    }
-    return { content: '{"itemId":"terrace"}', toolCalls: [] };
-  };
-  const reply = await engine.runTurn(JSON.stringify(context));
-  const result = JSON.parse(reply.text);
-  if (result.itemId !== "terrace")
-    throw new Error("Coordinator returned an unsupported hotel.");
-  return { ...original, input: { itemId: "terrace" }, cost: cost(13500000) };
 }
 
 type Business = Extract<

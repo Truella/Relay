@@ -54,7 +54,17 @@ try {
     target.getByRole("button", { name, exact: true }).click();
   const visible = (target, message) =>
     target.getByText(message, { exact: true }).waitFor({ state: "visible" });
-  async function review(scenario) {
+  const capture = async (name) => {
+    if (process.env.RELAY_DEMO_FRAMES) {
+      await mkdir(process.env.RELAY_DEMO_FRAMES, { recursive: true });
+      await page.screenshot({
+        path: resolve(process.env.RELAY_DEMO_FRAMES, name + ".png"),
+        fullPage: true,
+        animations: "disabled",
+      });
+    }
+  };
+  async function review(scenario, estimate = "₦325,000") {
     await page.getByLabel("Scenario").selectOption(scenario);
     await click(page, "Review plan");
     await visible(
@@ -69,7 +79,7 @@ try {
     await page
       .getByText("Depends on Flight and Hotel", { exact: true })
       .waitFor();
-    assert.equal(await page.locator("#estimate").textContent(), "₦325,000");
+    assert.equal(await page.locator("#estimate").textContent(), estimate);
   }
   async function action(provider, { contact = true, write = true } = {}) {
     if (contact) await click(page, "Allow contact");
@@ -146,8 +156,10 @@ try {
     .waitFor();
   assert.equal(await page.locator("#committed").textContent(), "₦180,000");
   assert.equal(ledger("transport").length, 1);
+  await capture("01-hotel-failed");
   await click(page, "Find an alternate hotel");
   await page.getByText(/The coordinator proposed Terrace House/).waitFor();
+  await capture("02-replacement");
   await click(page, "Accept replacement");
   await click(page, "Accept hotel");
   await visible(page, "Revision 1 · Hotel unavailable");
@@ -157,6 +169,7 @@ try {
   await click(page, "Approve action");
   await action("transport");
   await expectTrip("₦340,000");
+  await capture("03-recovered");
   assert.equal(ledger("airline").length, 2);
   assert.equal(
     ledger("transport")[1].receipt.output.hotelAddress,
@@ -253,6 +266,120 @@ try {
   console.log(
     "PASS V21 (automated): mobile layout, keyboard review and denial, textual dependencies, focus, and reduced-motion preference",
   );
+  if (!gateway) {
+    // Intercept OpenAI in Chromium. This exercises the actual nsDeploy SSE
+    // and specialist dispatch path without using a live key or buying tokens.
+    await newDemo();
+    await page
+      .getByLabel("Trip goal")
+      .fill("Afternoon flight and Terrace House. Budget ₦350,000.");
+    await review("normal", "₦335,000");
+    await page.getByText(/Relay Air · AB200/).waitFor();
+    await page.getByText(/Terrace House · ₦135,000/).waitFor();
+    await newDemo();
+    const turns = [];
+    await page.route(
+      "https://api.openai.com/v1/chat/completions",
+      async (route) => {
+        const { messages, tools } = route.request().postDataJSON();
+        const last = messages.at(-1);
+        const latestUser =
+          messages.filter(({ role }) => role === "user").at(-1)?.content ?? "";
+        const recovery = latestUser.includes('"task":"recovery"');
+        let delta;
+        let finish = "stop";
+        if (last.role === "tool") {
+          turns.push(recovery ? "recovery response" : "plan response");
+          delta = {
+            content: recovery
+              ? '{"itemId":"courtyard"}'
+              : '{"flightId":"AB200","hotelId":"garden"}',
+          };
+        } else if (
+          tools?.some(
+            ({ function: tool }) => tool.name === "catalog_specialist",
+          )
+        ) {
+          assert.ok(latestUser.includes("Courtyard Lodge"));
+          turns.push(recovery ? "recovery delegation" : "plan delegation");
+          delta = {
+            tool_calls: [
+              {
+                index: 0,
+                id: "catalog-call",
+                type: "function",
+                function: {
+                  name: "catalog_specialist",
+                  arguments: JSON.stringify({
+                    request: "Evaluate this catalog for the given trip.",
+                  }),
+                },
+              },
+            ],
+          };
+          finish = "tool_calls";
+        } else {
+          turns.push("specialist");
+          delta = {
+            content:
+              "Use the supplied catalog and honor the Courtyard Lodge preference.",
+          };
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: "text/event-stream",
+          body:
+            "data: " +
+            JSON.stringify({
+              model: "gpt-4.1-mini",
+              choices: [{ delta, finish_reason: finish }],
+            }) +
+            "\n\ndata: [DONE]\n\n",
+        });
+      },
+    );
+    await page
+      .getByLabel("Trip goal")
+      .fill(
+        "An afternoon flight, Garden House first, Courtyard Lodge if unavailable. Budget ₦350,000.",
+      );
+    await page.getByLabel("Planning mode").selectOption("live");
+    await page.getByLabel("OpenAI API key").fill("local-fixture-key");
+    await review("hotel-failure", "₦320,000");
+    await startPair();
+    await visible(page, "Trip status: Recovery required.");
+    await click(page, "Find an alternate hotel");
+    await page.getByText(/The coordinator proposed Courtyard Lodge/).waitFor();
+    await click(page, "Accept replacement");
+    await click(page, "Accept hotel");
+    await click(page, "Resume trip");
+    await click(page, "Approve action");
+    await action("hotel", { contact: false });
+    await click(page, "Approve action");
+    await action("transport");
+    await expectTrip("₦325,000");
+    assert.equal(
+      ledger("transport").at(-1).receipt.output.hotelAddress,
+      "18 Demo Courtyard Street, Abuja",
+    );
+    assert.deepEqual(turns, [
+      "plan delegation",
+      "specialist",
+      "plan response",
+      "recovery delegation",
+      "specialist",
+      "recovery response",
+    ]);
+    assert.equal(
+      await page.evaluate(() =>
+        JSON.stringify(window.localStorage).includes("local-fixture-key"),
+      ),
+      false,
+    );
+    console.log(
+      "PASS planning: goal changes the demo plan; intercepted model turns delegated to a specialist and executed a different approved replacement",
+    );
+  }
   if (gateway) {
     await app.close();
     app = undefined;

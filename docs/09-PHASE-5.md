@@ -17,11 +17,19 @@ writes on their own origins. The demo uses synthetic bookings and requires
 no sign-in, payment, or model credentials.
 
 Select a normal trip, unavailable hotel, or lost flight response. Each uses
-the fixed synthetic Lagos–Abuja itinerary. The goal field is saved for
-review. It does not ask a live model to price or invent an itinerary.
-The deterministic coordinator runs through pinned nsDeploy when asked for
-an alternative. Provider writes, receipts, verification, and cancellation
-use the actual provider services.
+the synthetic Lagos–Abuja catalog. The default planner supports a naira
+budget, afternoon or cheaper flight preferences, and the named Terrace House
+and Courtyard Lodge hotels. It selects a catalog replacement within the
+remaining budget. Provider writes, receipts, verification, and cancellation
+use pinned nsDeploy and the actual provider services.
+
+To use OpenAI for planning and recovery, choose the OpenAI mode and supply
+your own key. The pinned nsDeploy browser runtime sends the trip goal and
+relevant synthetic catalog entries to OpenAI with `gpt-4.1-mini`. Use a
+synthetic goal and a key you are authorized to use. The application holds the
+key in memory for the session. Relay validates selected IDs and prices
+against the catalog before showing the proposal. Provider approvals still
+apply to every reservation.
 
 The normal estimate is ₦325,000. After the Garden House failure, Relay
 keeps the existing flight, waits for approval of Terrace House, and releases
@@ -37,8 +45,10 @@ session, and a record URL alone cannot read another session's data.
 
 The Playground is a TypeScript browser app bundled by Vite and served by
 Node HTTP. This follows the dependency-light provider decision from Phase 4.
-The current launcher is loopback-only. Live-model validation, public HTTPS
-deployment, and assistive-technology review remain later work.
+The launcher uses loopback listeners and can sit behind a public HTTPS
+proxy. See [the deployment guide](11-HTTPS-DEPLOYMENT.md). Validation
+against a live model, a public deployment smoke test, and
+assistive-technology review remain open.
 
 ## Install the built SDK in a clean project
 
