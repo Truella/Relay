@@ -10,12 +10,14 @@ import {
   items,
   names,
   preset,
-  proposeAlternate,
   scenarios,
   tripAdapter,
   tripPlan,
 } from "./trip.js";
 import type { Origins, Scenario, Session } from "./trip.js";
+
+import { selectReplacement, selectTrip } from "./planner.js";
+import type { Planner } from "./planner.js";
 
 function element<T extends HTMLElement = HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -27,6 +29,17 @@ function text<K extends keyof HTMLElementTagNameMap>(tag: K, value: string) {
 }
 const goal = element<HTMLTextAreaElement>("goal");
 const scenario = element<HTMLSelectElement>("scenario");
+const mode = element<HTMLSelectElement>("planner-mode");
+const modelKey = element<HTMLInputElement>("model-key");
+const planner = (): Planner =>
+  mode.value === "live"
+    ? { mode: "live", key: modelKey.value }
+    : { mode: "demo" };
+mode.addEventListener("change", () => {
+  element("live-settings").hidden = mode.value !== "live";
+  if (mode.value !== "live") modelKey.value = "";
+});
+const hotelLabel = (id: unknown) => items[String(id)] ?? "the hotel";
 const button = (id: string) => element<HTMLButtonElement>(id);
 const money = (minor: number) =>
   new Intl.NumberFormat("en-NG", {
@@ -255,6 +268,8 @@ function render() {
   button("example").disabled = busy || !!active;
   goal.disabled = busy || !!active;
   scenario.disabled = busy || !!active;
+  mode.disabled = busy;
+  modelKey.disabled = busy;
   button("reset").hidden = !active;
   button("reset").disabled = busy;
   button("pause").hidden = !controller;
@@ -322,10 +337,13 @@ function render() {
       Array.isArray(event.payload.preservedIds) &&
       event.payload.preservedIds.includes("flight");
     element("recovery-note").textContent = replacement
-      ? "The coordinator proposed Terrace House for " +
+      ? "The coordinator proposed " +
+        hotelLabel(replacement.input.itemId) +
+        " for " +
         money(replacement.cost!.amountMinor) +
         ". Review and accept the replacement, then approve its dispatch."
-      : "Garden House was unavailable." +
+      : hotelLabel(hotel?.operation.input.itemId) +
+        " was unavailable." +
         (preserved ? " The flight receipt is preserved." : "") +
         " The airport ride remains blocked.";
   }
@@ -439,8 +457,9 @@ element("setup").addEventListener("submit", (event) => {
       scenario: scenario.value as Scenario,
       goal: requestedGoal,
     };
+    const selected = await selectTrip(requestedGoal, planner());
     await attach(session);
-    await relay!.register(tripPlan(session, origins));
+    await relay!.register(tripPlan(session, origins, selected));
     localStorage.setItem(savedKey, JSON.stringify(session));
     active = session;
     feedback(
@@ -481,10 +500,27 @@ button("ask").addEventListener("click", () => {
       ({ operation }) => operation.id === "hotel",
     )?.operation;
     if (!event || !original) throw new Error("No hotel recovery is available.");
-    replacement = await proposeAlternate(original, event.payload);
+    if (!snapshot || !active) throw new Error("No active trip.");
+    const flightAndRide = snapshot.plan.operations
+      .filter(({ id }) => id !== "hotel")
+      .reduce((sum, item) => sum + (item.cost?.amountMinor ?? 0), 0);
+    const available =
+      (snapshot.plan.constraints.budgetMinor ?? 0) - flightAndRide;
+    const chosen = await selectReplacement(
+      String(original.input.itemId),
+      active.goal,
+      event.payload,
+      available,
+      planner(),
+    );
+    replacement = {
+      ...original,
+      input: { itemId: chosen.id },
+      cost: { currency: "NGN", amountMinor: chosen.costMinor },
+    };
     element("recovery-title").focus();
     feedback("An alternate hotel is ready for review.");
-  }, "Asking the deterministic coordinator for an alternate hotel…");
+  }, "Looking for an alternate hotel…");
 });
 button("replace").addEventListener("click", () => {
   void act(async () => {
@@ -492,7 +528,9 @@ button("replace").addEventListener("click", () => {
     if (
       !(await ask(
         "Accept replacement",
-        "Replace Garden House with Terrace House for " +
+        "Approve " +
+          hotelLabel(replacement.input.itemId) +
+          " for " +
           money(replacement.cost!.amountMinor) +
           "? The original flight receipt stays in the plan.",
         "Accept hotel",
@@ -572,6 +610,7 @@ async function boot() {
   )
     throw new Error("Invalid provider origins.");
   goal.value = preset;
+  modelKey.value = "";
   const cached = localStorage.getItem(savedKey);
   if (cached) {
     const session = JSON.parse(cached) as Session;

@@ -16,6 +16,8 @@ import {
   validatePublicOrigins,
 } from "../shared/deployment.mjs";
 
+import { coordinatorNetwork, publicInventory } from "../shared/network.mjs";
+
 const dist = fileURLToPath(new URL("./dist/", import.meta.url));
 const providers = [airline, hotel, transport];
 const json = (res, value) => {
@@ -40,9 +42,19 @@ export async function startPlayground({
   let ready = false;
   const origins = {};
   const coordinatorManifest = {
-    networks: [{ name: "coordinator", hocon: "./network.json" }],
+    networks: [
+      {
+        name: "coordinator",
+        front_man: "coordinator",
+        hocon: "./network.json",
+      },
+    ],
     deployment: { mode: "static" },
-    llm_router: { mock: true, base_url: "browser://mock" },
+    llm_router: {
+      mock: true,
+      base_url: "browser://mock",
+      byok_router: "https://api.openai.com/v1",
+    },
   };
   const server = createServer((req, res) => {
     serve(req, res).catch(() => {
@@ -72,16 +84,14 @@ export async function startPlayground({
     }
     if (pathname === "/agent-manifest.json")
       return json(res, coordinatorManifest);
-    if (pathname === "/network.json")
-      return json(res, {
-        tools: [
-          {
-            name: "coordinator",
-            instructions:
-              "Offer an alternate synthetic hotel when recovery context allows it.",
-          },
-        ],
-      });
+    if (pathname === "/network.json") return json(res, coordinatorNetwork());
+    if (pathname === "/catalog.json")
+      return json(
+        res,
+        Object.fromEntries(
+          providers.map((provider) => [provider.id, publicInventory(provider)]),
+        ),
+      );
     if (pathname === "/links.json")
       return json(res, { version: 1, networks: {} });
     let file;

@@ -148,11 +148,13 @@ label {
 }
 textarea,
 select,
+input[type="password"],
 button {
   font: inherit;
 }
 textarea,
-select {
+select,
+input[type="password"] {
   color: var(--ink);
   background: #fff;
   border: 1px solid #8e9c9a;

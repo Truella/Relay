@@ -38,6 +38,11 @@ const app = await createServer({
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const path = new URL(req.url, "http://127.0.0.1").pathname;
+          if (path === "/test-external-agent") {
+            res.setHeader("Content-Type", "text/html");
+            res.end("<title>External agent</title>");
+            return;
+          }
           if (!/^\/runtime\/[\w./-]+\.m?js$/.test(path) || path.includes(".."))
             return next();
           readFile(resolve(runtime, "." + path)).then((source) => {
@@ -91,6 +96,10 @@ try {
   const workflow = await context.newPage();
   workflow.on("pageerror", (error) => console.error(error));
   workflow.setDefaultTimeout(10000);
+  const outside = await context.newPage();
+  await outside.goto(
+    host.replace("127.0.0.1", "localhost") + "/test-external-agent",
+  );
   for (const [id, origin] of Object.entries(origins)) {
     const page = await context.newPage();
     await page.goto(origin);
@@ -99,8 +108,7 @@ try {
     const manifest = await fetch(origin + "/public/agent-manifest.json", {
       headers: { Origin: host },
     });
-    assert.equal(manifest.headers.get("access-control-allow-origin"), host);
-    assert.equal(manifest.headers.get("vary"), "Origin");
+    assert.equal(manifest.headers.get("access-control-allow-origin"), "*");
     const published = await manifest.json();
     assert.equal(published.networks[0].name, id);
     assert.equal(published.actions, undefined);
@@ -110,8 +118,58 @@ try {
     );
     assert.equal(
       unlistedManifest.headers.get("access-control-allow-origin"),
+      "*",
+    );
+    const arbitrary = { headers: { Origin: "https://unlisted.example" } };
+    const catalog = await fetch(origin + "/public/catalog.json", arbitrary);
+    assert.equal(catalog.headers.get("access-control-allow-origin"), "*");
+    for (const item of await catalog.json()) {
+      assert.equal(typeof item.id, "string");
+      assert.equal(item.remaining, undefined);
+    }
+    const net = await (
+      await fetch(origin + "/public/provider.network.json", arbitrary)
+    ).json();
+    assert.equal(
+      net.tools.filter(({ instructions }) => instructions).length,
+      2,
+    );
+    assert.ok(
+      net.tools.every(
+        ({ function: spec }) =>
+          spec.description && spec.parameters.type === "object",
+      ),
+    );
+    const runtimeDiscovery = await outside.evaluate(async (providerOrigin) => {
+      const { AgentNetwork, validateNetwork } =
+        await import("/runtime/kernel.js");
+      const manifest = await fetch(
+        providerOrigin + "/public/agent-manifest.json",
+      );
+      const [spec] = (await manifest.json()).networks;
+      const source = await fetch(new URL(spec.hocon, manifest.url));
+      const network = new AgentNetwork(await source.json(), spec.name);
+      const published = await fetch(providerOrigin + "/public/catalog.json");
+      return {
+        errors: validateNetwork(network).errors,
+        front: network.findFrontMan(),
+        inventoryTool: network.classifyTool("published_inventory").kind,
+        entries: (await published.json()).length,
+      };
+    }, origin);
+    assert.deepEqual(runtimeDiscovery.errors, []);
+    assert.equal(runtimeDiscovery.front, id);
+    assert.equal(runtimeDiscovery.inventoryTool, "toolbox");
+    assert.ok(runtimeDiscovery.entries > 0);
+    const protectedFromOutside = await fetch(
+      origin + "/agent-manifest.json",
+      arbitrary,
+    );
+    assert.equal(
+      protectedFromOutside.headers.get("access-control-allow-origin"),
       null,
     );
+    await protectedFromOutside.body.cancel();
     await unlistedManifest.body.cancel();
     const bridge = await fetch(origin + "/bridge.html");
     assert.match(
@@ -135,6 +193,7 @@ try {
     assert.equal(forbidden.status, 403);
     assert.equal(forbidden.headers.get("access-control-allow-origin"), null);
   }
+  await outside.close();
 
   await workflow.goto(
     host + "/tests/browser/providers.html?" + new URLSearchParams(origins),

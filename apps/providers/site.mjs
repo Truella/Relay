@@ -9,6 +9,7 @@ import {
   validDemoId,
 } from "./schema.mjs";
 import { openProviderStore } from "./store.mjs";
+import { providerNetwork, publicInventory } from "../shared/network.mjs";
 import { requireHttpsOrigin } from "../shared/deployment.mjs";
 
 export const NSDEPLOY_REVISION = "58e5f31f1ab279c918cc091f394a479c7703526c";
@@ -126,15 +127,6 @@ export async function serveProvider({
   };
   const { actions: _actions, ...publicManifest } = protectedManifest;
   void _actions;
-  const network = {
-    tools: [
-      {
-        name: provider.id,
-        instructions:
-          "Describe this synthetic travel provider. Booking is handled by the provider site.",
-      },
-    ],
-  };
   const cookie = (advertised ? "__Host-" : "") + "relay_" + provider.id;
   const cookieAttributes =
     "; Path=/; HttpOnly; SameSite=Lax" + (advertised ? "; Secure" : "");
@@ -198,27 +190,28 @@ export async function serveProvider({
         frames,
     );
     if (req.method === "GET") {
-      if (
-        pathname.endsWith("/agent-manifest.json") ||
-        pathname.endsWith("/provider.network.json") ||
-        pathname.endsWith("/links.json") ||
-        pathname === "/recovery-contract.json"
-      ) {
+      const publicArtifacts = {
+        "/public/agent-manifest.json": publicManifest,
+        "/public/provider.network.json": providerNetwork(provider, origin),
+        "/public/links.json": { version: 1, networks: {} },
+        "/public/catalog.json": publicInventory(provider),
+      };
+      if (Object.hasOwn(publicArtifacts, pathname)) {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        return json(res, publicArtifacts[pathname]);
+      }
+      const artifacts = {
+        "/agent-manifest.json": protectedManifest,
+        "/provider.network.json": providerNetwork(provider, origin),
+        "/links.json": { version: 1, networks: {} },
+        "/recovery-contract.json": recoveryContract,
+      };
+      if (Object.hasOwn(artifacts, pathname)) {
         const caller = req.headers.origin;
         if (callers.includes(caller))
           res.setHeader("Access-Control-Allow-Origin", caller);
         res.setHeader("Vary", "Origin");
-        const artifacts = {
-          "/agent-manifest.json": protectedManifest,
-          "/public/agent-manifest.json": publicManifest,
-          "/provider.network.json": network,
-          "/public/provider.network.json": network,
-          "/links.json": { version: 1, networks: {} },
-          "/public/links.json": { version: 1, networks: {} },
-          "/recovery-contract.json": recoveryContract,
-        };
-        if (Object.hasOwn(artifacts, pathname))
-          return json(res, artifacts[pathname]);
+        return json(res, artifacts[pathname]);
       }
       if (pathname === "/bridge.html") {
         return send(
