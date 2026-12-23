@@ -12,6 +12,7 @@ export default tseslint.config(
       "apps/**/*.mjs",
       "tests/browser/providers-check.mjs",
       "tests/browser/playground-check.mjs",
+      "tests/browser/https-fixture.mjs",
       "examples/quickstart/index.mjs",
     ],
     extends: [js.configs.recommended],

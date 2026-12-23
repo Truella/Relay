@@ -11,6 +11,11 @@ import {
   serveProvider,
 } from "../providers/site.mjs";
 
+import {
+  playgroundSettings,
+  validatePublicOrigins,
+} from "../shared/deployment.mjs";
+
 const dist = fileURLToPath(new URL("./dist/", import.meta.url));
 const providers = [airline, hotel, transport];
 const json = (res, value) => {
@@ -23,11 +28,16 @@ export async function startPlayground({
   directory,
   port = 3000,
   providerPorts = [4101, 4102, 4103],
+  publicOrigins,
 }) {
+  const advertised = publicOrigins && validatePublicOrigins(publicOrigins);
+  const expectedHost = advertised && new URL(advertised.playground).host;
   const runtime = pinnedRuntime(checkout);
   await stat(resolve(dist, "index.html"));
   const stores = [];
   const sites = [];
+  const upstreams = {};
+  let ready = false;
   const origins = {};
   const coordinatorManifest = {
     networks: [{ name: "coordinator", hocon: "./network.json" }],
@@ -43,12 +53,21 @@ export async function startPlayground({
   async function serve(req, res) {
     const { pathname } = new URL(req.url, "http://127.0.0.1");
     res.setHeader("X-Content-Type-Options", "nosniff");
+    if (expectedHost && req.headers.host !== expectedHost) {
+      res.writeHead(421).end();
+      return;
+    }
     if (req.method !== "GET") {
       res.writeHead(405).end();
       return;
     }
-    if (pathname === "/config.json") {
+    if (pathname === "/healthz" || pathname === "/config.json") {
       res.setHeader("Cache-Control", "no-store");
+      if (!ready) {
+        res.statusCode = 503;
+        return json(res, { status: "starting" });
+      }
+      if (pathname === "/healthz") return json(res, { status: "ready" });
       return json(res, origins);
     }
     if (pathname === "/agent-manifest.json")
@@ -102,7 +121,8 @@ export async function startPlayground({
     await new Promise((done, fail) =>
       server.listen(port, "127.0.0.1", done).once("error", fail),
     );
-    const origin = "http://127.0.0.1:" + server.address().port;
+    upstreams.playground = "http://127.0.0.1:" + server.address().port;
+    const origin = advertised?.playground ?? upstreams.playground;
     const keys = {};
     for (const [index, provider] of providers.entries()) {
       const store = await prepareProvider(
@@ -118,11 +138,14 @@ export async function startPlayground({
         runtime,
         port: providerPorts[index],
         callers: [origin],
+        publicOrigin: advertised?.[provider.id],
       });
       sites.push(site);
       origins[provider.id] = site.origin;
+      upstreams[provider.id] = site.upstream;
     }
-    return { origin, origins, close };
+    ready = true;
+    return { origin, origins, upstreams, close };
   } catch (error) {
     await close();
     throw error;
@@ -133,13 +156,7 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
-  const app = await startPlayground({
-    checkout: process.env.NSDEPLOY_DIR,
-    directory: resolve(
-      process.env.RELAY_PROVIDER_DATA ?? ".relay-provider-data/playground",
-    ),
-    port: Number(process.env.RELAY_PLAYGROUND_PORT ?? 3000),
-  });
+  const app = await startPlayground(playgroundSettings(process.env));
   console.log("Relay Playground " + app.origin);
   for (const [name, origin] of Object.entries(app.origins))
     console.log(name + " " + origin);

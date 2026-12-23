@@ -9,6 +9,7 @@ import {
   validDemoId,
 } from "./schema.mjs";
 import { openProviderStore } from "./store.mjs";
+import { requireHttpsOrigin } from "../shared/deployment.mjs";
 
 export const NSDEPLOY_REVISION = "58e5f31f1ab279c918cc091f394a479c7703526c";
 export const faults = [
@@ -95,7 +96,12 @@ export async function serveProvider({
   runtime,
   port = 0,
   callers = [],
+  publicOrigin,
 }) {
+  const advertised =
+    publicOrigin === undefined
+      ? undefined
+      : requireHttpsOrigin(publicOrigin, "Provider public origin");
   if (!callers.every(exactOrigin))
     throw new Error("Expected exact HTTP(S) caller origins");
   const definitions = actionDefinitions(provider.id);
@@ -129,17 +135,19 @@ export async function serveProvider({
       },
     ],
   };
-  const cookie = "relay_" + provider.id;
+  const cookie = (advertised ? "__Host-" : "") + "relay_" + provider.id;
+  const cookieAttributes =
+    "; Path=/; HttpOnly; SameSite=Lax" + (advertised ? "; Secure" : "");
+  const expectedHost = advertised && new URL(advertised).host;
+  let quotaStarted = 0;
+  let quotaUsed = 0;
   let origin;
 
   function writeCookie(res, id) {
-    res.setHeader(
-      "Set-Cookie",
-      cookie + "=" + id + "; Path=/; HttpOnly; SameSite=Lax",
-    );
+    res.setHeader("Set-Cookie", cookie + "=" + id + cookieAttributes);
   }
 
-  function currentSession(req, res) {
+  function currentSession(req, res, create = true) {
     const cookies = (req.headers.cookie ?? "")
       .split(";")
       .map((value) => value.trim());
@@ -147,7 +155,7 @@ export async function serveProvider({
       .find((value) => value.startsWith(cookie + "="))
       ?.slice(cookie.length + 1);
     const existing = store.session(id);
-    if (existing) return existing;
+    if (existing || !create) return existing;
     const fresh = store.newSession();
     writeCookie(res, fresh);
     return store.session(fresh);
@@ -158,6 +166,28 @@ export async function serveProvider({
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
+    if (expectedHost && req.headers.host !== expectedHost)
+      return json(res, { error: "invalid_host" }, 421);
+    if (req.method === "GET" && pathname === "/healthz")
+      return json(res, { status: "ready" });
+    // A bounded shared limit also covers visitors who repeatedly discard cookies.
+    if (advertised && (req.method === "POST" || pathname === "/api/site")) {
+      const now = Date.now();
+      if (now - quotaStarted >= 60_000) {
+        quotaStarted = now;
+        quotaUsed = 0;
+      }
+      if (quotaUsed >= 300) {
+        res.setHeader(
+          "Retry-After",
+          String(
+            Math.max(1, Math.ceil((60_000 - (now - quotaStarted)) / 1000)),
+          ),
+        );
+        return json(res, { error: "rate_limited" }, 429);
+      }
+      quotaUsed++;
+    }
     const frames =
       pathname === "/bridge.html" && callers.length
         ? callers.join(" ")
@@ -221,7 +251,8 @@ export async function serveProvider({
       }
       const record = /^\/api\/records\/([a-z0-9-]{36})$/.exec(pathname);
       if (record) {
-        const session = currentSession(req, res);
+        const session = currentSession(req, res, false);
+        if (!session) return json(res, { error: "not_found" }, 404);
         const demo = searchParams.get("demo");
         const scoped =
           demo && validDemoId(demo)
@@ -329,9 +360,11 @@ export async function serveProvider({
   await new Promise((done, fail) =>
     server.listen(port, "127.0.0.1", done).once("error", fail),
   );
-  origin = "http://127.0.0.1:" + server.address().port;
+  const upstream = "http://127.0.0.1:" + server.address().port;
+  origin = advertised ?? upstream;
   return {
     origin,
+    upstream,
     close: () =>
       new Promise((done) => {
         server.close();
