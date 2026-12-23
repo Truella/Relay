@@ -37,3 +37,8 @@ jobs:
       - run: pnpm test:playground
         env:
           NSDEPLOY_DIR: runtime-fixture/nsdeploy
+      - name: Test HTTPS deployment topology
+        run: pnpm test:playground
+        env:
+          NSDEPLOY_DIR: runtime-fixture/nsdeploy
+          RELAY_TEST_HTTPS: "1"

@@ -4,16 +4,16 @@ import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { chromium } from "playwright";
 import { startPlayground } from "../../apps/playground/server.mjs";
+import { httpsGateway } from "./https-fixture.mjs";
 
 const parent = resolve(process.env.RELAY_TEST_DATA ?? ".relay-provider-data");
 await mkdir(parent, { recursive: true });
 const directory = await mkdtemp(resolve(parent, "phase-5-"));
-const app = await startPlayground({
-  checkout: process.env.NSDEPLOY_DIR,
-  directory,
-  port: 0,
-  providerPorts: [0, 0, 0],
-});
+const gateway =
+  process.env.RELAY_TEST_HTTPS === "1"
+    ? await httpsGateway(directory)
+    : undefined;
+let app;
 let browser;
 const ledger = (name) => {
   const db = new DatabaseSync(resolve(directory, name + ".sqlite"), {
@@ -31,10 +31,21 @@ const ledger = (name) => {
     db.close();
   }
 };
+const launch = () =>
+  startPlayground({
+    checkout: process.env.NSDEPLOY_DIR,
+    directory,
+    port: 0,
+    providerPorts: [0, 0, 0],
+    publicOrigins: gateway?.publicOrigins,
+  });
 try {
-  browser = await chromium.launch(
-    process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {},
-  );
+  app = await launch();
+  await gateway?.verify(app);
+  browser = await chromium.launch({
+    ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
+    args: gateway?.browserArgs ?? [],
+  });
   const context = await browser.newContext();
   context.setDefaultTimeout(12000);
   const page = await context.newPage();
@@ -242,7 +253,21 @@ try {
   console.log(
     "PASS V21 (automated): mobile layout, keyboard review and denial, textual dependencies, focus, and reduced-motion preference",
   );
+  if (gateway) {
+    await app.close();
+    app = undefined;
+    app = await launch();
+    gateway.attach(app);
+    const reopened = await context.newPage();
+    await reopened.goto(flightRecord);
+    await visible(reopened, "reserved");
+    assert.equal(ledger("airline").length, 3);
+    console.log(
+      "PASS HTTPS restart: the original provider receipt survived a complete backend restart",
+    );
+  }
 } finally {
   await browser?.close();
-  await app.close();
+  await app?.close();
+  await gateway?.close();
 }

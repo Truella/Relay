@@ -6,6 +6,7 @@ Relay is a TypeScript SDK for executing and recovering dependent workflows acros
 - [Read the SDK architecture and data model](docs/02-TECHNICAL-PRD.md)
 - [Review the acceptance criteria](docs/04-VALIDATION-AND-ACCEPTANCE.md)
 - [See the Phase 6 validation results](docs/10-PHASE-6.md)
+- [Configure a public HTTPS deployment](docs/11-HTTPS-DEPLOYMENT.md)
 
 The local Playground uses a deterministic coordinator through the pinned nsDeploy runtime. Each provider records its own synthetic reservations in SQLite. The demo requires no account, payment, or model credentials.
 
